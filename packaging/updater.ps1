@@ -8,7 +8,29 @@ $ErrorActionPreference = 'Stop'
 $App = $PSScriptRoot
 $ConfigPath = Join-Path $App 'update.json'
 $VersionPath = Join-Path $App 'version.json'
-$Temp = $null
+
+function Refresh-Shortcuts {
+  $Root = Split-Path $App -Parent
+  $InstalledRoot = Join-Path $env:LOCALAPPDATA 'Programs\marksm'
+  if ([IO.Path]::GetFullPath($Root).TrimEnd('\') -ine [IO.Path]::GetFullPath($InstalledRoot).TrimEnd('\')) { return }
+  $Start = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\marksm'
+  $Desktop = [Environment]::GetFolderPath('Desktop')
+  $Shell = New-Object -ComObject WScript.Shell
+  foreach ($entry in @(
+    @{ Path = (Join-Path $Desktop 'marksm.lnk'); Target = (Join-Path $Root 'Start marksm.cmd'); Icon = (Join-Path $App 'assets\marksm.ico'); Description = 'Start marksm video clip maker' },
+    @{ Path = (Join-Path $Start 'marksm.lnk'); Target = (Join-Path $Root 'Start marksm.cmd'); Icon = (Join-Path $App 'assets\marksm.ico'); Description = 'Start marksm video clip maker' },
+    @{ Path = (Join-Path $Desktop 'Update marksm.lnk'); Target = (Join-Path $Root 'Update marksm.cmd'); Icon = (Join-Path $App 'assets\marksm-update.ico'); Description = 'Check GitHub for marksm updates' },
+    @{ Path = (Join-Path $Start 'Update marksm.lnk'); Target = (Join-Path $Root 'Update marksm.cmd'); Icon = (Join-Path $App 'assets\marksm-update.ico'); Description = 'Check GitHub for marksm updates' }
+  )) {
+    if (-not (Test-Path -LiteralPath $entry.Target)) { continue }
+    $Shortcut = $Shell.CreateShortcut($entry.Path)
+    $Shortcut.TargetPath = $entry.Target
+    $Shortcut.WorkingDirectory = $Root
+    $Shortcut.Description = $entry.Description
+    if (Test-Path -LiteralPath $entry.Icon) { $Shortcut.IconLocation = "$($entry.Icon),0" }
+    $Shortcut.Save()
+  }
+}
 
 function Get-LatestRelease {
   if (-not (Test-Path -LiteralPath $ConfigPath)) { return $null }
@@ -26,18 +48,22 @@ function Apply-Package($Zip, $ExpectedHash = '') {
     $ActualHash = (Get-FileHash -LiteralPath $Zip -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($ActualHash -ne $ExpectedHash.ToLowerInvariant()) { throw 'The update ZIP failed its SHA-256 check.' }
   }
-  $Temp = Join-Path $env:TEMP ("marksm-update-" + [guid]::NewGuid().ToString('N'))
-  New-Item -ItemType Directory -Path $Temp | Out-Null
-  Expand-Archive -LiteralPath $Zip -DestinationPath $Temp
-  $Package = Join-Path $Temp 'marksm\app'
-  if (-not (Test-Path (Join-Path $Package 'server\index.js')) -or -not (Test-Path (Join-Path $Package 'dist\index.html')) -or -not (Test-Path (Join-Path $Package 'version.json'))) {
-    throw 'That ZIP is not a valid marksm Windows release.'
+  $Work = Join-Path $env:TEMP ("marksm-update-" + [guid]::NewGuid().ToString('N'))
+  New-Item -ItemType Directory -Path $Work | Out-Null
+  try {
+    Expand-Archive -LiteralPath $Zip -DestinationPath $Work
+    $Package = Join-Path $Work 'marksm\app'
+    if (-not (Test-Path (Join-Path $Package 'server\index.js')) -or -not (Test-Path (Join-Path $Package 'dist\index.html')) -or -not (Test-Path (Join-Path $Package 'version.json'))) {
+      throw 'That ZIP is not a valid marksm Windows release.'
+    }
+    # Preserve this installation's configured release source when updating an existing install.
+    $SavedUpdateConfig = if (Test-Path -LiteralPath $ConfigPath) { Get-Content -LiteralPath $ConfigPath -Raw } else { $null }
+    Copy-Item -Path (Join-Path $Package '*') -Destination $App -Recurse -Force
+    if ($SavedUpdateConfig) { Set-Content -LiteralPath $ConfigPath -Value $SavedUpdateConfig -Encoding UTF8 }
+    Refresh-Shortcuts
+  } finally {
+    if (Test-Path -LiteralPath $Work) { Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue }
   }
-  # Keep this device's release source, data, tools, Node runtime and downloaded speech model.
-  $UpdateConfig = if (Test-Path -LiteralPath $ConfigPath) { Get-Content -LiteralPath $ConfigPath -Raw } else { '{"githubRepo":""}' }
-  Copy-Item -Path (Join-Path $Package '*') -Destination $App -Recurse -Force
-  Set-Content -LiteralPath $ConfigPath -Value $UpdateConfig -Encoding UTF8
-  Remove-Item -LiteralPath $Temp -Recurse -Force
 }
 
 function Check-AndApply {
@@ -90,7 +116,6 @@ try {
   Apply-Package $PackagePath
   [System.Windows.Forms.MessageBox]::Show('marksm is updated. Start it again to use the new version.', 'marksm updated', 'OK', 'Information') | Out-Null
 } catch {
-  if ($Temp -and (Test-Path -LiteralPath $Temp)) { Remove-Item -LiteralPath $Temp -Recurse -Force -ErrorAction SilentlyContinue }
   [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, 'marksm update failed', 'OK', 'Error') | Out-Null
   exit 1
 }

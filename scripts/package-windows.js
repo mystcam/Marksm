@@ -11,18 +11,25 @@ const RELEASE = path.join(ROOT, 'release');
 const BUILD = path.join(RELEASE, '.build');
 const STAGE = path.join(BUILD, 'marksm');
 const APP = path.join(STAGE, 'app');
-const ZIP = path.join(RELEASE, 'marksm-windows.zip');
+const ZIP = path.resolve(process.env.MARKSM_PACKAGE_OUTPUT || path.join(RELEASE, 'marksm-windows.zip'));
 
 const crlf = async (from, to) => {
   const text = await readFile(path.join(ROOT, 'packaging', from), 'utf8');
   await writeFile(to, text.replace(/\r?\n/g, '\r\n'));
 };
+const rootCrLf = async (from, to) => {
+  const text = await readFile(path.join(ROOT, from), 'utf8');
+  await writeFile(to, text.replace(/\r?\n/g, '\r\n'));
+};
 
 execSync('npm run build', { cwd: ROOT, stdio: 'inherit' });
+execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'generate-icons.js')], { cwd: ROOT, stdio: 'inherit' });
 // Only this script's own output is replaced, because people may unzip a copy next to it.
 await rm(STAGE, { recursive: true, force: true });
 await rm(ZIP, { force: true });
+await mkdir(path.dirname(ZIP), { recursive: true });
 await mkdir(path.join(APP, 'scripts'), { recursive: true });
+await cp(path.join(ROOT, 'packaging', 'icons'), path.join(APP, 'assets'), { recursive: true });
 
 await cp(path.join(ROOT, 'dist'), path.join(APP, 'dist'), { recursive: true });
 await cp(path.join(ROOT, 'server'), path.join(APP, 'server'), {
@@ -31,13 +38,14 @@ await cp(path.join(ROOT, 'server'), path.join(APP, 'server'), {
 });
 await cp(path.join(ROOT, 'scripts', 'setup-engines.js'), path.join(APP, 'scripts', 'setup-engines.js'));
 await crlf('Start marksm.cmd', path.join(STAGE, 'Start marksm.cmd'));
+await rootCrLf('Marksm.cmd', path.join(STAGE, 'Marksm.cmd'));
 await crlf('Install marksm.cmd', path.join(STAGE, 'Install marksm.cmd'));
 await crlf('Update marksm.cmd', path.join(STAGE, 'Update marksm.cmd'));
 await crlf('README.txt', path.join(STAGE, 'README.txt'));
 await crlf('installer.ps1', path.join(STAGE, 'installer.ps1'));
 await crlf('launcher.ps1', path.join(APP, 'launcher.ps1'));
 await crlf('updater.ps1', path.join(APP, 'updater.ps1'));
-const githubRepo = process.env.MARKSM_GITHUB_REPO || '';
+const githubRepo = process.env.MARKSM_GITHUB_REPO || 'mystcam/Marksm';
 if (githubRepo && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(githubRepo)) {
   throw new Error('MARKSM_GITHUB_REPO must look like owner/repository.');
 }

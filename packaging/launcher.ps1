@@ -69,6 +69,27 @@ function Open-App {
   if (-not $NoBrowser) { Start-Process $Url }
 }
 
+function Refresh-Shortcuts {
+  $InstalledRoot = Join-Path $env:LOCALAPPDATA 'Programs\marksm'
+  if ([IO.Path]::GetFullPath($App).TrimEnd('\') -ine [IO.Path]::GetFullPath((Join-Path $InstalledRoot 'app')).TrimEnd('\')) { return }
+  $Desktop = [Environment]::GetFolderPath('Desktop')
+  $StartMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\MarkadeHub'
+  $Shell = New-Object -ComObject WScript.Shell
+  foreach ($entry in @(
+    @{ Path = (Join-Path $Desktop 'marksm.lnk'); Target = (Join-Path $InstalledRoot 'Marksm.cmd'); Icon = (Join-Path $App 'assets\marksm-update.ico'); Description = 'Start Marksm, check GitHub for updates' },
+    @{ Path = (Join-Path $StartMenu 'marksm.lnk'); Target = (Join-Path $InstalledRoot 'Marksm.cmd'); Icon = (Join-Path $App 'assets\marksm-update.ico'); Description = 'Start Marksm, check GitHub for updates' }
+  )) {
+    if (-not (Test-Path -LiteralPath $entry.Target)) { continue }
+    $Shortcut = $Shell.CreateShortcut($entry.Path)
+    $Shortcut.TargetPath = $entry.Target
+    $Shortcut.WorkingDirectory = $InstalledRoot
+    $Shortcut.Description = $entry.Description
+    if (Test-Path -LiteralPath $entry.Icon) { $Shortcut.IconLocation = "$($entry.Icon),0" }
+    $Shortcut.Save()
+  }
+  Remove-Item -LiteralPath (Join-Path $Desktop 'Update marksm.lnk'),(Join-Path $StartMenu 'Update marksm.lnk') -Force -ErrorAction SilentlyContinue
+}
+
 function Install-Node {
   if (Test-Path $Node) { return }
   Write-Host 'Getting Node.js...'
@@ -137,12 +158,9 @@ if (Test-Running) {
 }
 
 Install-Node
-# Check signed release metadata before starting the server. No update source is queried until configured.
-if (Test-Path -LiteralPath $Updater) {
-  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Updater -CheckAndApply -Quiet
-}
 Install-Engines
 Install-VisualCRuntime
+Refresh-Shortcuts
 
 $Logs = Join-Path $App 'data\logs'
 New-Item -ItemType Directory -Force $Logs | Out-Null

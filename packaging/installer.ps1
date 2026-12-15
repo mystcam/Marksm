@@ -17,27 +17,23 @@ try {
   if ($SavedUpdateConfig) { Set-Content -LiteralPath $ExistingUpdateConfig -Value $SavedUpdateConfig -Encoding UTF8 }
 
   $Desktop = [Environment]::GetFolderPath('Desktop')
-  $StartMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\marksm'
+  $StartMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\MarkadeHub'
   New-Item -ItemType Directory -Path $StartMenu -Force | Out-Null
   $Shell = New-Object -ComObject WScript.Shell
+  $UpdateIcon = Join-Path $Install 'app\assets\marksm-update.ico'
   foreach ($ShortcutPath in @((Join-Path $Desktop 'marksm.lnk'), (Join-Path $StartMenu 'marksm.lnk'))) {
     $Shortcut = $Shell.CreateShortcut($ShortcutPath)
-    $Shortcut.TargetPath = Join-Path $Install 'Start marksm.cmd'
+    $Shortcut.TargetPath = Join-Path $Install 'Marksm.cmd'
     $Shortcut.WorkingDirectory = $Install
-    $Shortcut.Description = 'Start marksm video clip maker'
+    $Shortcut.Description = 'Start Marksm, check GitHub for updates'
+    if (Test-Path -LiteralPath $UpdateIcon) { $Shortcut.IconLocation = "$UpdateIcon,0" }
     $Shortcut.Save()
   }
-  foreach ($ShortcutPath in @((Join-Path $Desktop 'Update marksm.lnk'), (Join-Path $StartMenu 'Update marksm.lnk'))) {
-    $Shortcut = $Shell.CreateShortcut($ShortcutPath)
-    $Shortcut.TargetPath = Join-Path $Install 'Update marksm.cmd'
-    $Shortcut.WorkingDirectory = $Install
-    $Shortcut.Description = 'Update marksm while keeping your videos and settings'
-    $Shortcut.Save()
-  }
+  Remove-Item -LiteralPath (Join-Path $Desktop 'Update marksm.lnk'),(Join-Path $StartMenu 'Update marksm.lnk') -Force -ErrorAction SilentlyContinue
 
   $Answer = [System.Windows.Forms.MessageBox]::Show("Installed to $Install`n`nShortcuts are on your desktop and in the Start menu. Start marksm now?", 'marksm installed', 'YesNo', 'Information')
   if ($Answer -eq [System.Windows.Forms.DialogResult]::Yes) {
-    Start-Process -FilePath (Join-Path $Install 'Start marksm.cmd') -WorkingDirectory $Install
+    Start-Process -FilePath (Join-Path $Install 'Marksm.cmd') -WorkingDirectory $Install
   }
 } catch {
   [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, 'marksm install failed', 'OK', 'Error') | Out-Null

@@ -27,18 +27,19 @@ Without it, or while the speech model is still downloading, captions use YouTube
 npm run package:windows
 ```
 
-Send `release/marksm-windows.zip`. The recipient extracts it and double-clicks `Start marksm.cmd`; the first start downloads the tools it needs. To update later, download the new ZIP and double-click `Update marksm.cmd`. Once a GitHub release source is configured, the updater checks and installs the newest verified release automatically. Downloaded tools and saved reels are preserved.
+Give users the single `Marksm.cmd` file from the repository. It downloads and installs the latest verified GitHub release, creates one branded desktop shortcut, asks before applying future updates, then opens the browser app. Saved reels, settings and downloaded tools are preserved.
 
 ### Automatic Windows updates
 
-At startup, marksm checks for a newer GitHub release and installs it only when the ZIP has a SHA-256 digest. This stays inactive until you configure a release repository. Set `MARKSM_GITHUB_REPO=owner/repository` when building the Windows ZIP, then publish `release/marksm-windows.zip` in a GitHub Release tagged with the same version as `package.json` (for example `v1.0.1`). Build it with:
+The launcher checks `mystcam/Marksm` for a published GitHub Release. Publish `release/marksm-windows.zip` with a tag matching `package.json` (for example `v1.0.2`). The release asset must have a SHA-256 digest. The standalone launcher requires that first release to be published before new users can install.
 
 ```powershell
-$env:MARKSM_GITHUB_REPO = 'owner/repository'
 npm run package:windows
 ```
 
-Newer versions install on startup. The Update shortcut checks immediately. If no release is available, the ZIP picker still works. The updater does not install unverified downloads.
+The launcher asks before applying a newer release. Downloads without a SHA-256 digest are refused.
+
+The launcher and dialogs are branded MarkadeHub, but this build is unsigned. Windows will not show a verified MarkadeHub publisher until a trusted code-signing certificate is available.
 
 ## Deploy
 

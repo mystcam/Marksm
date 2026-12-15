@@ -2,15 +2,13 @@ marksm for Windows
 
 Install
 1. Right-click marksm-windows.zip and choose Extract All. Open the extracted marksm folder.
-2. Double-click "Install marksm.cmd". It installs marksm for your Windows account and adds Start and Update shortcuts to your desktop and Start menu. Choose Yes to open it right away.
-3. Wait for the first-time downloads. Keep the black window open while you use marksm; close it to stop marksm.
+2. Double-click `Marksm.cmd`. It checks GitHub for Marksm, asks before installing an update, then opens the browser app. The first run downloads the app and tools, and adds one branded Marksm icon to your desktop and Start menu.
+3. Start Marksm from that one icon. Keep the black window open while you use it; close it to stop Marksm.
 
 Update
-When an update source is configured, marksm checks for updates when it starts. You can also open the Start menu's marksm folder and run "Update marksm" to check now.
+The one-file launcher checks `mystcam/Marksm` every time it starts. It asks before installing a newer release, verifies the ZIP checksum, then opens the browser app. Saved reels and downloaded tools stay in place.
 
-If automatic updates are not configured, download the latest marksm-windows.zip and close marksm. Drag the ZIP onto the "Update marksm" shortcut, or run the shortcut and choose the ZIP. Start marksm again. Downloaded tools, saved reels and settings stay in place.
-
-To run without installing, extract the ZIP and double-click "Start marksm.cmd".
+To install without the one-file launcher, extract the ZIP and run "Install marksm.cmd".
 
 If Windows SmartScreen appears, choose More info, then Run anyway only if you trust the person who sent you this.
 

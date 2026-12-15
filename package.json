@@ -1,6 +1,6 @@
 {
   "name": "marksm",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "description": "Turn YouTube and Facebook Reel links into vertical clips with animated captions and punch-in zooms.",

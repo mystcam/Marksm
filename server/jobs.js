@@ -7,6 +7,17 @@ import { encodeReel, processJob } from './pipeline.js';
 import { cleanUploads } from './uploads.js';
 import { UserError } from './run.js';
 
+function renderFailure(error) {
+  if (error instanceof UserError) return error.message;
+  const lines = String(error.stderr || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const detail = [...lines].reverse().find((line) =>
+    /error|failed|invalid|missing|not found|unknown|could not|unable/i.test(line) && !/^conversion failed!?$/i.test(line),
+  );
+  if (!detail) return `The reel could not be made again. (${error.code || error.message})`;
+  const safe = detail.replace(/[A-Z]:\\[^:\r\n]*/gi, '[local file]').slice(-300);
+  return `The reel could not be made again. FFmpeg: ${safe}`;
+}
+
 export class JobQueue {
   constructor(engines) {
     this.engines = engines;
@@ -194,7 +205,7 @@ export class JobQueue {
       .catch((error) => {
         if (stopper.signal.aborted) return;
         console.error(`Editing clip ${clip.index} of ${job.id} failed:`, error.message, error.stderr?.slice(-600) || '');
-        clip.error = error instanceof UserError ? error.message : 'The reel could not be made again. Try again.';
+        clip.error = renderFailure(error);
       })
       .finally(() => {
         this.stoppers.delete(key);
