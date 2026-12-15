@@ -1,0 +1,34 @@
+{
+  "name": "marksm",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Turn YouTube and Facebook Reel links into vertical clips with animated captions and punch-in zooms.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "node scripts/setup-engines.js",
+    "dev": "vite",
+    "dev:server": "node --watch server/index.js",
+    "connect": "node scripts/connect-vercel.js",
+    "package:windows": "node scripts/package-windows.js",
+    "start:backend": "node --env-file=.env server/index.js",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "test": "node --test \"server/**/*.test.js\""
+  },
+  "dependencies": {
+    "@vercel/sandbox": "^4.0.0",
+    "express": "^5.1.0",
+    "onnxruntime-web": "^1.31.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource/poppins": "^5.3.0",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "vite": "^7.0.0",
+    "vue": "^3.5.0"
+  }
+}

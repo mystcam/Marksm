@@ -1,0 +1,13 @@
+node_modules
+dist
+data
+engines
+server
+scripts
+.env
+.env.local
+.claude
+.hallmark
+Dockerfile
+.dockerignore
+README.md
