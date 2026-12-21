@@ -2,6 +2,12 @@
 
 Paste a YouTube or Facebook Reel link and get vertical 1080×1920 reels with word-by-word captions, speaker framing and punch-in zooms. Downloads use the bundled, current yt-dlp engine with concurrent fragments for speed; no extra Node downloader is needed.
 
+## Start with Python on Windows
+
+Install Python 3 with Tkinter and Node.js 22.12 or newer with npm. Extract the source folder, then open `Marksm.pyw` with Python. Choose **Start Marksm**. On the first start, the launcher offers to install the app dependencies, download video tools and build the editor. Keep the launcher open while using the browser editor. Closing it stops the local server.
+
+The Python launcher manages the existing Node.js editor. Python alone cannot run the current editor. Setup requires internet access and substantial disk space for video tools and models.
+
 ## Run locally
 
 ```bash
@@ -25,16 +31,18 @@ Without it, or while the speech model is still downloading, captions use YouTube
 
 ```bash
 npm run package:windows
+npm run package:windows:exe
 ```
 
-Give users the single `Marksm.cmd` file from the repository. It downloads and installs the latest verified GitHub release, creates one branded desktop shortcut, asks before applying future updates, then opens the browser app. Saved reels, settings and downloaded tools are preserved.
+Give users `release/approval-review/v<version>/MarkadeHub-Marksm-Setup.exe`. This single executable contains the Windows package, installs it, creates one branded desktop shortcut and opens the browser app. The installed shortcut checks GitHub for updates on each start. Saved reels, settings and downloaded tools are preserved.
 
 ### Automatic Windows updates
 
-The launcher checks `mystcam/Marksm` for a published GitHub Release. Publish `release/marksm-windows.zip` with a tag matching `package.json` (for example `v1.0.2`). The release asset must have a SHA-256 digest. The standalone launcher requires that first release to be published before new users can install.
+The installed launcher checks `mystcam/Marksm` for a published GitHub Release. Publish `marksm-windows.zip` with a tag matching `package.json` (for example `v1.0.2`) and include the single-file setup executable as an additional asset. The ZIP needs a GitHub SHA-256 digest for verified automatic updates. The setup executable can install the app from its embedded package; future automatic updates need the public latest release endpoint and ZIP asset.
 
 ```powershell
 npm run package:windows
+npm run package:windows:exe
 ```
 
 The launcher asks before applying a newer release. Downloads without a SHA-256 digest are refused.

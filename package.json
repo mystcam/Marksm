@@ -13,6 +13,7 @@
     "dev:server": "node --watch server/index.js",
     "connect": "node scripts/connect-vercel.js",
     "package:windows": "node scripts/package-windows.js",
+    "package:windows:exe": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows-exe.ps1",
     "start:backend": "node --env-file=.env server/index.js",
     "build": "vite build",
     "start": "node server/index.js",

@@ -21,7 +21,16 @@ function Show-Info($Text, $Kind = 'Information') {
 }
 
 try {
-  $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'MarkadeHub-Marksm' ; Accept = 'application/vnd.github+json' } -TimeoutSec 12
+  try {
+    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'MarkadeHub-Marksm' ; Accept = 'application/vnd.github+json' } -TimeoutSec 12
+  } catch {
+    $status = 0
+    if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
+    if ($status -eq 404) {
+      throw "GitHub cannot find a public latest release for $repo. Make sure the repository is public and the release is published (not draft), with a marksm-windows.zip asset, then run this launcher again. GitHub returned 404."
+    }
+    throw "GitHub release check failed: $($_.Exception.Message)"
+  }
   $remoteVersion = ([string]$release.tag_name).TrimStart('v')
   if ($remoteVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'The latest GitHub release has an invalid version tag.' }
   $localVersion = '0.0.0'
