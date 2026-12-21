@@ -10,6 +10,7 @@ exit /b
 Add-Type -AssemblyName System.Windows.Forms
 $ErrorActionPreference = 'Stop'
 $repo = 'mystcam/Marksm'
+$releaseTag = 'Marksm-Release'
 $install = Join-Path $env:LOCALAPPDATA 'Programs\marksm'
 $app = Join-Path $install 'app'
 $versionFile = Join-Path $app 'version.json'
@@ -22,27 +23,31 @@ function Show-Info($Text, $Kind = 'Information') {
 
 try {
   try {
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'MarkadeHub-Marksm' ; Accept = 'application/vnd.github+json' } -TimeoutSec 12
+    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/tags/$releaseTag" -Headers @{ 'User-Agent' = 'MarkadeHub-Marksm' ; Accept = 'application/vnd.github+json' } -TimeoutSec 12
   } catch {
     $status = 0
     if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
     if ($status -eq 404) {
-      throw "GitHub cannot find a public latest release for $repo. Make sure the repository is public and the release is published (not draft), with a marksm-windows.zip asset, then run this launcher again. GitHub returned 404."
+      throw "GitHub could not find the public release $repo/$releaseTag (404)."
     }
     throw "GitHub release check failed: $($_.Exception.Message)"
   }
-  $remoteVersion = ([string]$release.tag_name).TrimStart('v')
-  if ($remoteVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'The latest GitHub release has an invalid version tag.' }
+  $remoteVersion = [string]$release.tag_name
+  $asset = $release.assets | Where-Object { $_.name -eq 'marksm-windows.zip' } | Select-Object -First 1
+  if (-not $asset -or $asset.digest -notmatch '^sha256:([a-fA-F0-9]{64})$') { throw 'The selected GitHub release needs a SHA-256 verified marksm-windows.zip asset.' }
+  $releaseStatePath = Join-Path $app 'release-state.json'
+  $installedDigest = ''
+  if (Test-Path -LiteralPath $releaseStatePath) {
+    try { $installedDigest = [string](Get-Content -LiteralPath $releaseStatePath -Raw | ConvertFrom-Json).digest } catch { }
+  }
   $localVersion = '0.0.0'
   if (Test-Path -LiteralPath $versionFile) {
     try { $localVersion = [string](Get-Content -LiteralPath $versionFile -Raw | ConvertFrom-Json).version } catch { }
   }
-  $needsInstall = -not (Test-Path -LiteralPath (Join-Path $app 'server\index.js')) -or ([version]$remoteVersion -gt [version]$localVersion)
+  $needsInstall = -not (Test-Path -LiteralPath (Join-Path $app 'server\index.js')) -or ($installedDigest -ine [string]$asset.digest)
 
   if ($needsInstall) {
-    $asset = $release.assets | Where-Object { $_.name -eq 'marksm-windows.zip' } | Select-Object -First 1
-    if (-not $asset -or $asset.digest -notmatch '^sha256:([a-fA-F0-9]{64})$') { throw 'The GitHub release does not have a SHA-256 verified Windows ZIP yet.' }
-    $expected = $Matches[1]
+    $expected = ([string]$asset.digest).Substring(7)
     if ($localVersion -eq '0.0.0') {
       $choice = [System.Windows.Forms.MessageBox]::Show("Install Marksm $remoteVersion from MarkadeHub? The app and its tools will download from GitHub.", 'Install MarkadeHub · Marksm', 'YesNo', 'Information')
     } else {
@@ -71,6 +76,7 @@ try {
       New-Item -ItemType Directory -Path $install -Force | Out-Null
       Copy-Item -Path (Join-Path $package '*') -Destination $install -Recurse -Force
       if ($oldConfig) { Set-Content -LiteralPath $oldConfigPath -Value $oldConfig -Encoding UTF8 }
+      @{ tag = $releaseTag; digest = [string]$asset.digest } | ConvertTo-Json | Set-Content -LiteralPath $releaseStatePath -Encoding UTF8
       $desktop = [Environment]::GetFolderPath('Desktop')
       $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\MarkadeHub'
       New-Item -ItemType Directory -Path $startMenu -Force | Out-Null

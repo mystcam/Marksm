@@ -1,7 +1,9 @@
+param([string]$ReviewDirectory = '')
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path $PSScriptRoot -Parent
 $Version = (Get-Content (Join-Path $Root 'package.json') -Raw | ConvertFrom-Json).version
 $Review = Join-Path $Root "release\approval-review\v$Version"
+if ($ReviewDirectory) { $Review = [IO.Path]::GetFullPath($ReviewDirectory) }
 $Zip = Join-Path $Review 'marksm-windows.zip'
 $Output = Join-Path $Review 'MarkadeHub-Marksm-Setup.exe'
 $Icon = Join-Path $Root 'packaging\icons\marksm-update.ico'

@@ -36,7 +36,8 @@ function Get-LatestRelease {
   if (-not (Test-Path -LiteralPath $ConfigPath)) { return $null }
   $Config = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json
   if (-not $Config.githubRepo -or $Config.githubRepo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { return $null }
-  $Api = "https://api.github.com/repos/$($Config.githubRepo)/releases/latest"
+  $Tag = if ($Config.releaseTag) { [Uri]::EscapeDataString([string]$Config.releaseTag) } else { '' }
+  $Api = if ($Tag) { "https://api.github.com/repos/$($Config.githubRepo)/releases/tags/$Tag" } else { "https://api.github.com/repos/$($Config.githubRepo)/releases/latest" }
   Invoke-RestMethod -Uri $Api -Headers @{ 'User-Agent' = 'marksm-windows-updater'; Accept = 'application/vnd.github+json' } -TimeoutSec 6
 }
 
@@ -70,6 +71,15 @@ function Check-AndApply {
   try {
     $Release = Get-LatestRelease
     if (-not $Release) { return $false }
+    $Config = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json
+    if ($Config.releaseTag) {
+      $Asset = $Release.assets | Where-Object { $_.name -eq 'marksm-windows.zip' } | Select-Object -First 1
+      if (-not $Asset -or $Asset.digest -notmatch '^sha256:([a-fA-F0-9]{64})$') { return $false }
+      $StatePath = Join-Path $App 'release-state.json'
+      $State = if (Test-Path -LiteralPath $StatePath) { Get-Content -LiteralPath $StatePath -Raw | ConvertFrom-Json } else { $null }
+      if ($State -and $State.digest -eq $Asset.digest) { return $false }
+      $ExpectedHash = $Matches[1]
+    } else {
     $RemoteVersion = ([string]$Release.tag_name).TrimStart('v')
     if ($RemoteVersion -notmatch '^\d+\.\d+\.\d+$') { return $false }
     $Local = if (Test-Path -LiteralPath $VersionPath) { Get-Content -LiteralPath $VersionPath -Raw | ConvertFrom-Json } else { @{ version = '0.0.0' } }
@@ -77,9 +87,13 @@ function Check-AndApply {
     $Asset = $Release.assets | Where-Object { $_.name -eq 'marksm-windows.zip' } | Select-Object -First 1
     if (-not $Asset -or $Asset.digest -notmatch '^sha256:([a-fA-F0-9]{64})$') { return $false }
     $ExpectedHash = $Matches[1]
+    }
     $Zip = Join-Path $env:TEMP ("marksm-release-" + [guid]::NewGuid().ToString('N') + '.zip')
     Invoke-WebRequest -Uri $Asset.browser_download_url -OutFile $Zip -TimeoutSec 60
-    try { Apply-Package $Zip $ExpectedHash } finally { Remove-Item -LiteralPath $Zip -Force -ErrorAction SilentlyContinue }
+    try {
+      Apply-Package $Zip $ExpectedHash
+      if ($Config.releaseTag) { @{ tag = [string]$Release.tag_name; digest = [string]$Asset.digest } | ConvertTo-Json | Set-Content -LiteralPath $StatePath -Encoding UTF8 }
+    } finally { Remove-Item -LiteralPath $Zip -Force -ErrorAction SilentlyContinue }
     return $true
   } catch {
     if (-not $Quiet) { [System.Windows.Forms.MessageBox]::Show("Could not check for updates: $($_.Exception.Message)", 'marksm update', 'OK', 'Warning') | Out-Null }

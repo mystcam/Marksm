@@ -49,7 +49,7 @@ const githubRepo = process.env.MARKSM_GITHUB_REPO || 'mystcam/Marksm';
 if (githubRepo && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(githubRepo)) {
   throw new Error('MARKSM_GITHUB_REPO must look like owner/repository.');
 }
-await writeFile(path.join(APP, 'update.json'), JSON.stringify({ githubRepo }, null, 2));
+await writeFile(path.join(APP, 'update.json'), JSON.stringify({ githubRepo, releaseTag: 'Marksm-Release' }, null, 2));
 
 const pkg = JSON.parse(await readFile(path.join(ROOT, 'package.json'), 'utf8'));
 await writeFile(path.join(APP, 'version.json'), JSON.stringify({ version: pkg.version }, null, 2));
